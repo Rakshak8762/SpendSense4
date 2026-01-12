@@ -15,11 +15,38 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
-    onNavigateToLogin: () -> Unit  // ← Change parameter name
+    onNavigateToHome: () -> Unit
 ) {
     LaunchedEffect(Unit) {
         delay(2000)
-        onNavigateToLogin()  // ← Navigate to login
+        onNavigateToHome()
     }
-    // ... rest of code
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "💰",
+                fontSize = 72.sp
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "SpendSense",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+            Text(
+                text = "Smart Money Management",
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+            )
+        }
+    }
 }

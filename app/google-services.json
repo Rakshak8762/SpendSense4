@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:818823683396:android:578f86814a1ac0cbad0b11",
+        "android_client_info": {
+          "package_name": "com.spendsense.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD62eW5uUdbtEl8nPo8Un8XHrYDzgggToc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:818823683396:android:da6e5e9e05ae8e36ad0b11",
         "android_client_info": {
           "package_name": "com.yourname.spendsense"

@@ -5,174 +5,114 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.TrendingDown
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-// Data class for expenses
-data class ExpenseData(
-    val id: String = "",
-    val category: String = "",
-    val amount: Double = 0.0,
-    val description: String = "",
-    val date: Long = System.currentTimeMillis(),
-    val type: String = "expense" // "expense" or "income"
-)
-
-// Data class for category summary
-data class CategorySummary(
-    val category: String,
-    val totalAmount: Double,
-    val percentage: Float,
-    val color: Color
-)
+import androidx.navigation.NavHostController
+import com.yourname.spendsense.viewmodel.ExpenseViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(
-    onNavigateBack: () -> Unit = {}
+    navController: NavHostController,
+    viewModel: ExpenseViewModel
 ) {
-    // Sample data - Replace with real data from your repository
-    val expenses = remember {
-        listOf(
-            ExpenseData("1", "Food", 150.0, "Groceries", type = "expense"),
-            ExpenseData("2", "Transport", 50.0, "Uber", type = "expense"),
-            ExpenseData("3", "Entertainment", 80.0, "Movie", type = "expense"),
-            ExpenseData("4", "Shopping", 200.0, "Clothes", type = "expense"),
-            ExpenseData("5", "Bills", 120.0, "Electricity", type = "expense"),
-            ExpenseData("6", "Salary", 2000.0, "Monthly salary", type = "income")
-        )
-    }
+    val expenses by viewModel.expenses.collectAsState()
+    val totalExpense by viewModel.totalExpense.collectAsState()
 
-    val totalExpenses = expenses.filter { it.type == "expense" }.sumOf { it.amount }
-    val totalIncome = expenses.filter { it.type == "income" }.sumOf { it.amount }
-    val balance = totalIncome - totalExpenses
-
-    // Calculate category summaries
-    val categorySummaries = expenses
-        .filter { it.type == "expense" }
-        .groupBy { it.category }
-        .map { (category, items) ->
-            val total = items.sumOf { it.amount }
-            val percentage = ((total / totalExpenses) * 100).toFloat()
-            CategorySummary(
-                category = category,
-                totalAmount = total,
-                percentage = percentage,
-                color = getCategoryColor(category)
-            )
-        }
-        .sortedByDescending { it.totalAmount }
+    // Group expenses by category and calculate totals
+    val categoryTotals = expenses.groupBy { expense -> expense.category }
+        .mapValues { entry -> entry.value.sumOf { expense -> expense.amount } }
+        .toList()
+        .sortedByDescending { pair -> pair.second }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Analytics") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = { navController.navigateUp() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
             )
         }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-        ) {
-            // Summary Cards
-            item {
+    ) { padding ->
+        if (expenses.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
-                    text = "Summary",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 16.dp)
+                    text = "No expenses to analyze yet!",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SummaryCard(
-                        title = "Income",
-                        amount = totalIncome,
-                        color = Color(0xFF4CAF50),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    SummaryCard(
-                        title = "Expenses",
-                        amount = totalExpenses,
-                        color = Color(0xFFF44336),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            item {
-                BalanceCard(balance = balance)
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            // Category Breakdown
-            item {
-                Text(
-                    text = "Spending by Category",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-            }
-
-            if (categorySummaries.isEmpty()) {
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Total Summary Card
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
                         )
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
+                            modifier = Modifier.padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "No expense data yet",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Total Spending",
+                                style = MaterialTheme.typography.titleMedium
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Start adding expenses to see analytics",
+                                text = "₹${String.format("%.2f", totalExpense)}",
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${expenses.size} transactions",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
-            } else {
-                items(categorySummaries) { summary ->
-                    CategoryItem(summary = summary)
-                    Spacer(modifier = Modifier.height(12.dp))
+
+                // Category Breakdown Header
+                item {
+                    Text(
+                        text = "Spending by Category",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Category Items
+                items(categoryTotals) { (category, amount) ->
+                    CategoryAnalyticsItem(
+                        category = category,
+                        amount = amount,
+                        totalExpense = totalExpense
+                    )
                 }
             }
         }
@@ -180,87 +120,16 @@ fun AnalyticsScreen(
 }
 
 @Composable
-fun SummaryCard(
-    title: String,
+fun CategoryAnalyticsItem(
+    category: String,
     amount: Double,
-    color: Color,
-    modifier: Modifier = Modifier
+    totalExpense: Double
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.1f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = color
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "₹${String.format("%.2f", amount)}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-        }
-    }
-}
-
-@Composable
-fun BalanceCard(balance: Double) {
-    val isPositive = balance >= 0
-    val color = if (isPositive) Color(0xFF4CAF50) else Color(0xFFF44336)
-    val icon = if (isPositive) Icons.Default.TrendingUp else Icons.Default.TrendingDown
+    val percentage = if (totalExpense > 0) (amount / totalExpense * 100) else 0.0
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = color.copy(alpha = 0.1f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "Net Balance",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = color
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "₹${String.format("%.2f", kotlin.math.abs(balance))}",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = color
-                )
-            }
-
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(48.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun CategoryItem(summary: CategorySummary) {
-    Card(
-        modifier = Modifier.fillMaxWidth()
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
@@ -272,69 +141,36 @@ fun CategoryItem(summary: CategorySummary) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .padding(end = 8.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = summary.color,
-                            shape = MaterialTheme.shapes.small
-                        ) {}
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Text(
-                        text = summary.category,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "₹${String.format("%.2f", summary.totalAmount)}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${String.format("%.1f", summary.percentage)}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = category,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "₹${String.format("%.2f", amount)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Progress bar
             LinearProgressIndicator(
-                progress = summary.percentage / 100f,
+                progress = { (percentage / 100).toFloat() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp),
-                color = summary.color,
-                trackColor = summary.color.copy(alpha = 0.2f)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "${String.format("%.1f", percentage)}% of total",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-// Helper function to assign colors to categories
-fun getCategoryColor(category: String): Color {
-    return when (category.lowercase()) {
-        "food" -> Color(0xFFFF9800)
-        "transport" -> Color(0xFF2196F3)
-        "entertainment" -> Color(0xFF9C27B0)
-        "shopping" -> Color(0xFFE91E63)
-        "bills" -> Color(0xFF607D8B)
-        "health" -> Color(0xFF4CAF50)
-        "education" -> Color(0xFF3F51B5)
-        "other" -> Color(0xFF9E9E9E)
-        else -> Color(0xFF795548)
     }
 }

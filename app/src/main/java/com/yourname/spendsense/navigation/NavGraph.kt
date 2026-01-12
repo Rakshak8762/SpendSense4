@@ -1,37 +1,34 @@
 package com.yourname.spendsense.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import com.yourname.spendsense.ui.screens.*
+import com.yourname.spendsense.screens.HomeScreen
+import com.yourname.spendsense.screens.AddExpenseScreen
+import com.yourname.spendsense.viewmodel.ExpenseViewModel
 
 @Composable
-fun NavGraph() {
-    val navController = rememberNavController()
-
-    NavHost(navController = navController, startDestination = "home") {
+fun NavGraph(
+    navController: NavHostController,
+    viewModel: ExpenseViewModel = viewModel()
+) {
+    NavHost(
+        navController = navController,
+        startDestination = "home"
+    ) {
         composable("home") {
             HomeScreen(
-                onNavigateToTransactions = { navController.navigate("transactions") },
-                onNavigateToAddTransaction = { navController.navigate("add") },
-                onNavigateToSettings = { navController.navigate("settings") }
+                navController = navController,
+                viewModel = viewModel
             )
         }
-        composable("transactions") {
-            TransactionsScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToAddTransaction = { navController.navigate("add") }
+        composable("add_expense") {
+            AddExpenseScreen(
+                navController = navController,
+                viewModel = viewModel
             )
-        }
-        composable("add") {
-            AddTransactionScreen(
-                onNavigateBack = { navController.popBackStack() },
-                onTransactionAdded = { navController.popBackStack() }
-            )
-        }
-        composable("settings") {
-            SettingsScreen(onNavigateBack = { navController.popBackStack() })
         }
     }
 }

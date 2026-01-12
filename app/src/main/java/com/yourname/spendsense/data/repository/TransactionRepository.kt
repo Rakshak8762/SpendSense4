@@ -1,52 +1,43 @@
 package com.yourname.spendsense.data.repository
 
-// Simple Transaction data class (NOT Room entity)
-data class Transaction(
-    val id: String = "",
-    val amount: Double = 0.0,
-    val category: String = "",
-    val description: String = "",
-    val type: String = "expense",
-    val date: Long = System.currentTimeMillis()
-)
+import com.yourname.spendsense.data.local.dao.ExpenseDao
+import com.yourname.spendsense.data.local.entity.Expense
+import kotlinx.coroutines.flow.Flow
 
-class TransactionRepository {
+class TransactionRepository(private val expenseDao: ExpenseDao) {
 
-    // In-memory storage
-    private val transactions = mutableListOf<Transaction>()
-
-    fun getAllTransactions(): List<Transaction> {
-        return transactions.sortedByDescending { it.date }
+    // Get all expenses
+    fun getAllExpenses(): Flow<List<Expense>> {
+        return expenseDao.getAllExpenses()
     }
 
-    fun addTransaction(transaction: Transaction) {
-        transactions.add(transaction)
+    // Insert expense
+    suspend fun insertExpense(expense: Expense) {
+        expenseDao.insertExpense(expense)
     }
 
-    fun deleteTransaction(id: String) {
-        transactions.removeAll { it.id == id }
+    // Delete expense
+    suspend fun deleteExpense(expense: Expense) {
+        expenseDao.deleteExpense(expense)
     }
 
-    fun updateTransaction(id: String, updatedTransaction: Transaction) {
-        val index = transactions.indexOfFirst { it.id == id }
-        if (index != -1) {
-            transactions[index] = updatedTransaction
-        }
+    // Delete all expenses
+    suspend fun deleteAllExpenses() {
+        expenseDao.deleteAllExpenses()
     }
 
-    fun getTotalExpense(): Double {
-        return transactions
-            .filter { it.type == "expense" }
-            .sumOf { it.amount }
+    // Get expenses by type
+    fun getExpensesByType(type: String): Flow<List<Expense>> {
+        return expenseDao.getExpensesByType(type)
     }
 
-    fun getTotalIncome(): Double {
-        return transactions
-            .filter { it.type == "income" }
-            .sumOf { it.amount }
+    // Get total income
+    fun getTotalIncome(): Flow<Double?> {
+        return expenseDao.getTotalIncome()
     }
 
-    fun getBalance(): Double {
-        return getTotalIncome() - getTotalExpense()
+    // Get total expense
+    fun getTotalExpense(): Flow<Double?> {
+        return expenseDao.getTotalExpense()
     }
 }

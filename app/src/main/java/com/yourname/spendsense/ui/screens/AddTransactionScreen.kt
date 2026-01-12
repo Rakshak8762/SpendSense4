@@ -1,102 +1,156 @@
 package com.yourname.spendsense.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.yourname.spendsense.viewmodel.TransactionViewModel
+import androidx.navigation.NavHostController
+import com.yourname.spendsense.viewmodel.ExpenseViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTransactionScreen(
-    onNavigateBack: () -> Unit = {},
-    onTransactionAdded: () -> Unit = {},
-    viewModel: TransactionViewModel = viewModel()
+    navController: NavHostController,
+    viewModel: ExpenseViewModel
 ) {
     var amount by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("expense") }
+    var selectedCategory by remember { mutableStateOf("Food") }
+    var expanded by remember { mutableStateOf(false) }
+    var showError by remember { mutableStateOf(false) }
+
+    val categories = listOf(
+        "Food", "Transport", "Shopping", "Entertainment",
+        "Bills", "Healthcare", "Education", "Groceries",
+        "Utilities", "Travel", "Other"
+    )
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Add Transaction") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = { navController.navigateUp() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
             )
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(24.dp),
+                .padding(padding)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Amount Input
             OutlinedTextField(
                 value = amount,
-                onValueChange = { amount = it },
+                onValueChange = {
+                    amount = it
+                    showError = false
+                },
                 label = { Text("Amount") },
-                modifier = Modifier.fillMaxWidth()
+                placeholder = { Text("Enter amount") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth(),
+                prefix = { Text("₹ ") },
+                singleLine = true,
+                isError = showError && amount.toDoubleOrNull() == null,
+                supportingText = {
+                    if (showError && amount.toDoubleOrNull() == null) {
+                        Text("Please enter a valid amount")
+                    }
+                }
             )
 
-            OutlinedTextField(
-                value = category,
-                onValueChange = { category = it },
-                label = { Text("Category") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
+            // Description Input
             OutlinedTextField(
                 value = description,
-                onValueChange = { description = it },
+                onValueChange = {
+                    description = it
+                    showError = false
+                },
                 label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth()
+                placeholder = { Text("What did you spend on?") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                isError = showError && description.isBlank(),
+                supportingText = {
+                    if (showError && description.isBlank()) {
+                        Text("Please enter a description")
+                    }
+                }
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Category Dropdown
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded }
             ) {
-                FilterChip(
-                    selected = type == "expense",
-                    onClick = { type = "expense" },
-                    label = { Text("Expense") },
-                    modifier = Modifier.weight(1f)
+                OutlinedTextField(
+                    value = selectedCategory,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Category") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor()
                 )
-                FilterChip(
-                    selected = type == "income",
-                    onClick = { type = "income" },
-                    label = { Text("Income") },
-                    modifier = Modifier.weight(1f)
-                )
+
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    categories.forEach { category ->
+                        DropdownMenuItem(
+                            text = { Text(category) },
+                            onClick = {
+                                selectedCategory = category
+                                expanded = false
+                            }
+                        )
+                    }
+                }
             }
 
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Add Transaction Button
             Button(
                 onClick = {
                     val amountValue = amount.toDoubleOrNull()
-                    if (amountValue != null && category.isNotBlank()) {
-                        viewModel.addTransaction(
+                    if (amountValue != null && amountValue > 0 && description.isNotBlank()) {
+                        viewModel.addExpense(
                             amount = amountValue,
-                            category = category,
-                            description = description,
-                            type = type
+                            category = selectedCategory,
+                            description = description
                         )
-                        onTransactionAdded()
+                        navController.navigateUp()
+                    } else {
+                        showError = true
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = amount.isNotBlank() && category.isNotBlank()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
             ) {
-                Text("Add Transaction")
+                Text(
+                    text = "Add Transaction",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }
